@@ -57,7 +57,7 @@ tr.ossz td{font-weight:700;border-bottom:0}
 const SB_URL='https://dqttcjxviijeopzbqfqq.supabase.co', SB_KEY='sb_publishable_S4aefwe9JNDz5hunZdHF9Q_iRBRbmvP';
 const FRISSITES_MP=10, TZ='Europe/Budapest', JK='raktar_jelszo';
 // Az oldal változata: a kozzetesz.sh a közzétett példányba írja (itt 'fejlesztes'). Ha kint újabb van, az oldal újratölt.
-const OLDAL_VER='20261201150415';
+const OLDAL_VER='20261201185826';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ft=n=>Math.round(+n||0).toLocaleString('hu-HU')+' Ft';
@@ -70,7 +70,7 @@ const napNev=n=>new Date(n+'T12:00:00').toLocaleDateString('hu-HU',{month:'short
 const lepNap=(n,d)=>{const x=new Date(n+'T12:00:00');x.setDate(x.getDate()+d);return napStr(x);};
 // [név, hatás a kasszára, hatás a széfre] – mint a tablet pénz fülén és az eszközök/penzmozgas.py-ban.
 const PT={nyito:['Nyitó egyenleg',1,0],penztargep:['Pénztárgép készpénz (napi zárás)',1,0],vasarlas:['Vásárlás a kasszából',-1,0],kivet:['Kivét a kasszából',-1,0],
-  szefbe:['Széfbe',-1,1],barna_szefbe:['Barna széfébe',-1,0],szefbol:['Széfből a kasszába',1,-1],vasarlas_szef:['Vásárlás széfből',0,-1],kivet_szef:['Kivét széfből',0,-1],zaro:['Záró egyenleg (számolt)',0,0]};
+  szefbe:['Széfbe',-1,1],barna_szefbe:['Barna a széfbe (betét)',0,1],szefbol:['Széfből a kasszába',1,-1],vasarlas_szef:['Vásárlás széfből',0,-1],kivet_szef:['Kivét széfből',0,-1],zaro:['Záró egyenleg (számolt)',0,0]};
 
 let jelszo=null, nap=ma(), adat=null, arak={}, lapCsop=[], xTermekek=[], kassza=null, kasszaKor='', termekek={}, idozito=null, utolso=null, hiba=null;
 try{jelszo=localStorage.getItem(JK)||sessionStorage.getItem(JK);}catch(e){}
@@ -160,7 +160,7 @@ function kasszaNap(P,elozoZaro,X,ZF){const S={};P.forEach(p=>{S[p.tipus]=(S[p.ti
   const zr=P.filter(p=>p.tipus==='penztargep'&&+p.osszeg>0).slice(-1)[0];const tile=zr?(zr.zaras||{keszpenz:+zr.osszeg}):null;
   const zs=ZF&&ZF.szamolt;const z=zs?{forgalom:zs.forgalom,kartya:zs.kartya,keszpenz:zs.keszpenzes_eladas,fiok:zs.fiok,vevo:zs.nyugtak,penz_be:zs.penz_be,penz_ki:zs.penz_ki,foto:true}:tile;
   const vanNyito=P.some(p=>p.tipus==='nyito'&&+p.osszeg>0), nyito=vanNyito?g('nyito'):elozoZaro, zaro=P.some(p=>p.tipus==='zaro'&&+p.osszeg>0)?g('zaro'):null;
-  const kifiz=g('vasarlas')+g('kivet')+g('szefbe')+g('barna_szefbe')-g('szefbol');
+  const kifiz=g('vasarlas')+g('kivet')+g('szefbe')-g('szefbol');
   const lanyok=zaro!=null&&nyito!=null?zaro-nyito+kifiz:null, kul=lanyok!=null&&z&&z.keszpenz!=null?lanyok-z.keszpenz:null;
   const d=(a,b)=>a!=null&&b!=null?a-b:null;
   return {z,tile,foto:!!zs,nyito,autoNyito:!vanNyito&&nyito!=null,zaro,kifiz,lanyok,kul,X,

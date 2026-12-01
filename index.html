@@ -151,7 +151,7 @@ async function fuggo(){let n=0;for(const s of ['eladas','sutes','maradek','penz'
 setInterval(szinkron,60000);
 
 // ---- állapot -------------------------------------------------------------------
-const VALTOZAT='49'; // a fejlécben látszik, hogy a tablet melyik változatot futtatja
+const VALTOZAT='50'; // a fejlécben látszik, hogy a tablet melyik változatot futtatja
 
 // ---- Hibanapló (2026-11-19, v48, a tulajdonos jóváhagyásával): a 11-19 reggeli „Tegnapi maradék”-hiba távolról nem volt kideríthető.
 // A tablet feljegyzi az adatbázisba (tablet_naplo, csak írható), mit látott: programverzió, internet, melyik nap, hány tétel; induláskor
@@ -369,7 +369,7 @@ async function kifGrid(){const M=await kifAdat();let h='',cs='';
 
 // ---- pénzmozgás (a tulajdonos kérése, 2026-10-17) ------------------------------------
 // [név, hatás a kasszára, hatás a széfre]
-const PT={nyito:['Nyitó egyenleg',1,0],penztargep:['Pénztárgép zárás (Z-szalag)',1,0],zaro:['Záró egyenleg (számolt)',0,0],vasarlas:['Vásárlás a kasszából',-1,0],kivet:['Kivét a kasszából',-1,0],szefbe:['Széfbe',-1,1],barna_szefbe:['Barna széfébe',-1,0],
+const PT={nyito:['Nyitó egyenleg',1,0],penztargep:['Pénztárgép zárás (Z-szalag)',1,0],zaro:['Záró egyenleg (számolt)',0,0],vasarlas:['Vásárlás a kasszából',-1,0],kivet:['Kivét a kasszából',-1,0],szefbe:['Széfbe',-1,1],barna_szefbe:['Barna a széfbe (betét)',0,1],
   vasarlas_szef:['Vásárlás széfből',0,-1],kivet_szef:['Kivét széfből',0,-1]};
 function txtDlg(title,done){const m=document.createElement('div');m.className='modal';
   m.innerHTML=`<div class="dlg"><h3>${title}</h3><input id="tx" style="font-size:18px;width:100%;box-sizing:border-box;padding:10px" placeholder="pl. Lidl – tej, vagy üresen hagyható">
