@@ -151,7 +151,7 @@ async function fuggo(){let n=0;for(const s of ['eladas','sutes','maradek','penz'
 setInterval(szinkron,60000);
 
 // ---- állapot -------------------------------------------------------------------
-const VALTOZAT='51'; // a fejlécben látszik, hogy a tablet melyik változatot futtatja
+const VALTOZAT='52'; // a fejlécben látszik, hogy a tablet melyik változatot futtatja
 
 // ---- Hibanapló (2026-11-19, v48, a tulajdonos jóváhagyásával): a 11-19 reggeli „Tegnapi maradék”-hiba távolról nem volt kideríthető.
 // A tablet feljegyzi az adatbázisba (tablet_naplo, csak írható), mit látott: programverzió, internet, melyik nap, hány tétel; induláskor
@@ -447,12 +447,15 @@ async function penzView(){
   const nap=ma();let P=(await all('penz')).filter(x=>napja(x.ido)===nap).sort((a,b)=>a.ido.localeCompare(b.ido));
   let kp=(await all('eladas')).filter(e=>napja(e.ido)===nap&&e.fizetes==='keszpenz').reduce((s,e)=>s+(+e.osszeg),0);
   // 2026-11-04: tulajdonosként (nem a tableten) az összesítő az adatbázisból jön, mert a helyi tár csak az adott eszköz saját beírásait tartalmazza.
+  let szefEleje=null; // v52: a széf egyenlege csak tulajdonosként (a tulajdonos döntése, 2026-12-09: „csak én”)
   if(tulajJelszo&&navigator.onLine){try{await szinkron();const H={apikey:SB_KEY,'Content-Type':'application/json'};
     const [r1,r2]=await Promise.all([fetch(SB_URL+'/rest/v1/rpc/raktar_kassza',{method:'POST',headers:H,body:JSON.stringify({p_jelszo:tulajJelszo,p_tol:nap,p_ig:nap})}),
       fetch(SB_URL+'/rest/v1/rpc/tulaj_adatok',{method:'POST',headers:H,body:JSON.stringify({p_jelszo:tulajJelszo,p_tol:nap,p_ig:nap})})]);
     if(r1.ok&&r2.ok){const k=await r1.json(),t=await r2.json();
       P=k.penz.map(x=>({...x,id:'szerver-'+x.ido,osszeg:+x.osszeg})).sort((a,b)=>a.ido.localeCompare(b.ido));
-      kp=(t.eladas||[]).filter(e=>e.fizetes==='keszpenz').reduce((s,e)=>s+(+e.osszeg),0);}}catch(e){}}
+      kp=(t.eladas||[]).filter(e=>e.fizetes==='keszpenz').reduce((s,e)=>s+(+e.osszeg),0);}
+    try{const r3=await fetch(SB_URL+'/rest/v1/rpc/raktar_adatok',{method:'POST',headers:H,body:JSON.stringify({p_jelszo:tulajJelszo,p_nap:nap})});
+      if(r3.ok){const a=await r3.json();if(a&&a.szef_nap_elejen!=null)szefEleje=+a.szef_nap_elejen;}}catch(e){}}catch(e){}}
   const S={};Object.keys(PT).forEach(k=>S[k]=0);P.forEach(x=>{if(x.tipus in S)S[x.tipus]+=(+x.osszeg);});
   // A zárás a következő nap nyitója (a tulajdonos kérése, 2026-10-17): ha ma nincs nyitó számolás, az előző záró összege.
   const elozo=await elozoZaro(nap);let autoNyito=false;
@@ -468,7 +471,9 @@ async function penzView(){
     ${user.tulaj?`<tr><td><b>Várható készpénz a kasszában</b></td><td style="text-align:right"><b>${ft(kassza)}</b></td><td></td></tr>`:''}
     ${S.zaro?`<tr><td><b>Záráskor számolt</b></td><td style="text-align:right"><b>${ft(S.zaro)}</b></td><td></td></tr>
     ${user.tulaj?`<tr><td><b>Eltérés</b></td><td style="text-align:right;color:${S.zaro-kassza===0?'#2e7d32':'#c0392b'}"><b>${S.zaro-kassza===0?'egyezik':(S.zaro-kassza>0?'többlet + ':'hiány − ')+ft(Math.abs(S.zaro-kassza))}</b></td><td></td></tr>`:''}`:''}
-    <tr><td><b>Széf mai változása</b></td><td></td><td style="text-align:right"><b>${szef>=0?'+ ':'− '}${ft(Math.abs(szef))}</b></td></tr></table>
+    <tr><td><b>Széf mai változása</b></td><td></td><td style="text-align:right"><b>${szef>=0?'+ ':'− '}${ft(Math.abs(szef))}</b></td></tr>
+    ${szefEleje!=null?`<tr><td>Széf a nap elején</td><td></td><td style="text-align:right">${ft(szefEleje)}</td></tr>
+    <tr><td><b>Széf most (számolt)</b></td><td></td><td style="text-align:right"><b>${ft(szefEleje+szef)}</b></td></tr>`:''}</table>
     <p class="muted">Záráskor a „Pénztárgép zárás” csempén írd be a szalagról a napi forgalmat, a bankkártyát, a fiókban lévő készpénzt és a nyugták számát, utána számold meg a kasszát (Záró egyenleg).</p>
     ${!S.nyito?`<p style="color:#c0392b">Nincs nyitó egyenleg és előző zárás sem – ${user.tulaj?'nélküle a várható egyenleg nem pontos.':'nyitáskor számold meg a kasszát (Nyitó egyenleg).'}</p>`:''}</div></div>
    <div class="cart"><h2>Mai pénzmozgás</h2><div class="items">${P.map(x=>`<div class="it"${+x.osszeg===0&&x.javitva?' style="opacity:.5"':''}><span class="n">${(PT[x.tipus]||[x.tipus])[0]}: ${+x.osszeg===0&&x.javitva?'törölve':ft(x.osszeg)}<br><span class="muted">${new Date(x.ido).toLocaleTimeString('hu-HU',{hour:'2-digit',minute:'2-digit'})} · ${x.dolgozo}${x.zaras?' · forgalom '+ft(x.zaras.forgalom||0)+', kártya '+ft(x.zaras.kartya||0)+(x.zaras.fiok!=null?', fiók '+ft(x.zaras.fiok):'')+', nyugta '+(x.zaras.vevo||0):''}${x.cimletek&&Object.keys(x.cimletek).length?' · '+Object.entries(x.cimletek).filter(([c])=>c!=='fiok').sort((a,b)=>b[0]-a[0]).map(([c,d])=>d+'×'+(+c).toLocaleString('hu-HU')).concat(x.cimletek.fiok?['fiók '+ft(x.cimletek.fiok)]:[]).join(', '):(x.megjegyzes?' · '+x.megjegyzes:'')}${x.javitva?` · javítva (eredetileg ${ft(x.eredeti_osszeg)}, ${x.javito})`:''}</span></span><button class="jv" onclick="penzJavit('${x.id}')">Javít</button></div>`).join('')||'<p class="muted">Még nincs</p>'}</div></div></div>`;}
