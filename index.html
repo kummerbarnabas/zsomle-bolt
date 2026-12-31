@@ -126,7 +126,7 @@ const DOLGOZOK = [
   {nev:'Marcsi',h:'34f4af72eabb80ec313d893949cf1efbd11c8f6c81ac698567929b7de1805385'},
   {nev:'Niki',h:'34f4af72eabb80ec313d893949cf1efbd11c8f6c81ac698567929b7de1805385'},
   {nev:'Ildi',h:'34f4af72eabb80ec313d893949cf1efbd11c8f6c81ac698567929b7de1805385'}];
-const TULAJ_H = 'a623a76850b821af97cc29e48e64916730601a751285edd0bb773991ea4d7c83';
+// A tulajdonosi jelszó lenyomata 2026-12-31 óta nincs a (nyilvános) kódban: a belépést a szerver ellenőrzi (db/033, tulaj_ellenoriz).
 // Dolgozói fülek (a tulajdonos döntése, 2026-10-17): eladás, sütés, maradék, pénzmozgás; a statisztika és a beállítások csak a tulajdonosé.
 // Az eladás bekapcsolásához ide kell felvenni az 'elad' fület.
 const DOLGOZOI_FULEK = ['elad','lap','sut','kif','mar','penz','elozo','hav','elor'];
@@ -162,7 +162,7 @@ async function fuggo(){let n=0;for(const s of ['eladas','sutes','maradek','penz'
 setInterval(szinkron,60000);
 
 // ---- állapot -------------------------------------------------------------------
-const VALTOZAT='56'; // a fejlécben látszik, hogy a tablet melyik változatot futtatja
+const VALTOZAT='57'; // a fejlécben látszik, hogy a tablet melyik változatot futtatja
 
 // ---- Hibanapló (2026-11-19, v48, a tulajdonos jóváhagyásával): a 11-19 reggeli „Tegnapi maradék”-hiba távolról nem volt kideríthető.
 // A tablet feljegyzi az adatbázisba (tablet_naplo, csak írható), mit látott: programverzió, internet, melyik nap, hány tétel; induláskor
@@ -196,8 +196,11 @@ function loginView(){
   <p class="muted" style="text-align:center;margin-top:24px">Változat: v${VALTOZAT} · <a href="#" onclick="frissit();return false">frissítés</a></p></div>`;}
 function pinDlg(i){
   numDlg(i<0?'Tulajdonosi jelszó':DOLGOZOK[i].nev+' – PIN', '', async v=>{
-    const h=await lenyomat(v);
-    if(i<0? h===TULAJ_H : h===DOLGOZOK[i].h){user=i<0?{nev:'Tulajdonos',tulaj:true}:{nev:DOLGOZOK[i].nev};if(i<0)tulajJelszo=v;tab=user.tulaj?'stat':DOLGOZOI_FULEK[0];render();elorMai().catch(()=>{});}
+    let ok=false;
+    if(i<0){if(!v)return;if(!navigator.onLine)return toast('A tulajdonosi belépéshez internet kell');
+      try{const r=await sb('rpc/tulaj_ellenoriz',{method:'POST',body:JSON.stringify({p_jelszo:v})});ok=r.ok&&(await r.json())===true;}catch(e){return toast('Nem érhető el az adatbázis, próbáld újra');}}
+    else ok=(await lenyomat(v))===DOLGOZOK[i].h;
+    if(ok){user=i<0?{nev:'Tulajdonos',tulaj:true}:{nev:DOLGOZOK[i].nev};if(i<0)tulajJelszo=v;tab=user.tulaj?'stat':DOLGOZOI_FULEK[0];render();elorMai().catch(()=>{});}
     else toast('Hibás PIN');}, true, '', i<0?0:4);}
 
 // ---- számbillentyűzet ------------------------------------------------------------
