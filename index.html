@@ -15,7 +15,8 @@
 html{touch-action:manipulation;-webkit-text-size-adjust:100%}
 body{margin:0;font-family:-apple-system,system-ui,sans-serif;background:var(--bg);color:var(--ink);height:100vh;height:100dvh;overflow:hidden}
 button{font:inherit;border:0;border-radius:12px;cursor:pointer}
-.top{display:flex;align-items:center;gap:8px;padding:10px 14px;background:var(--brand);color:#fff}
+.top{display:flex;align-items:center;gap:8px;padding:10px 14px;background:var(--brand);color:#fff;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x;scrollbar-width:thin}
+.top>*{flex:none;white-space:nowrap}
 .top h1{font-size:20px;margin:0 12px 0 0}
 .top .tab{background:rgba(255,255,255,.15);color:#fff;padding:10px 16px}
 .top .tab.on{background:#fff;color:var(--brand);font-weight:600}
@@ -161,7 +162,7 @@ async function fuggo(){let n=0;for(const s of ['eladas','sutes','maradek','penz'
 setInterval(szinkron,60000);
 
 // ---- állapot -------------------------------------------------------------------
-const VALTOZAT='55'; // a fejlécben látszik, hogy a tablet melyik változatot futtatja
+const VALTOZAT='56'; // a fejlécben látszik, hogy a tablet melyik változatot futtatja
 
 // ---- Hibanapló (2026-11-19, v48, a tulajdonos jóváhagyásával): a 11-19 reggeli „Tegnapi maradék”-hiba távolról nem volt kideríthető.
 // A tablet feljegyzi az adatbázisba (tablet_naplo, csak írható), mit látott: programverzió, internet, melyik nap, hány tétel; induláskor
