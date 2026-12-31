@@ -57,7 +57,7 @@ tr.ossz td{font-weight:700;border-bottom:0}
 const SB_URL='https://dqttcjxviijeopzbqfqq.supabase.co', SB_KEY='sb_publishable_S4aefwe9JNDz5hunZdHF9Q_iRBRbmvP';
 const FRISSITES_MP=10, TZ='Europe/Budapest', JK='raktar_jelszo';
 // Az oldal változata: a kozzetesz.sh a közzétett példányba írja (itt 'fejlesztes'). Ha kint újabb van, az oldal újratölt.
-const OLDAL_VER='20261231111146';
+const OLDAL_VER='20261231114034';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ft=n=>Math.round(+n||0).toLocaleString('hu-HU')+' Ft';
@@ -397,16 +397,18 @@ async function kasszaBetolt(){if(!jelszo)return;const tol=nap.slice(0,8)+'01',ho
 let elor=null, elorIdo=0;
 async function elorBetolt(){if(!jelszo||Date.now()-elorIdo<60000)return;try{elor=await rpc('elorendeles_adatok',{p_kulcs:jelszo,p_tol:lepNap(ma(),-1)});elorIdo=Date.now();}catch(e){}}
 const telSz=t=>{t=String(t||'');const f=(p,r)=>p+' '+r.slice(0,2)+' '+r.slice(2,5)+' '+r.slice(5);return /^36\d{8,9}$/.test(t)?f('+36',t.slice(2)):/^06\d{8,9}$/.test(t)?f('06',t.slice(2)):t;};
+function elorSuly(g){g=+g||0;return g>=1000?String(Math.round(g/10)/100).replace('.',',')+' kg':g+' g';}
+function elorMenny(t){const r=[];if(+t.db>0)r.push(db(t.db)+' db');if(+t.g>0)r.push(elorSuly(t.g));return r.join(' + ')||'0 db';}
 function elorDoboz(){const L=(elor&&elor.rendelesek||[]).filter(r=>r.atvetel_nap>=ma()||!r.atvette);
   const cs={};L.forEach(r=>(cs[r.atvetel_nap]=cs[r.atvetel_nap]||[]).push(r));
   const napok=Object.keys(cs).sort();
   return `<div class="box szeles" id="elorendeles"><h2>Előrendelések</h2>${elor==null?'<p class="ures">Betöltés…</p>':napok.length?napok.map(n=>{
-    const o={};cs[n].filter(r=>!r.atvette).forEach(r=>(r.tetelek||[]).forEach(t=>o[t.nev]=(o[t.nev]||0)+(+t.db||0)));
+    const o={};cs[n].filter(r=>!r.atvette).forEach(r=>(r.tetelek||[]).forEach(t=>{const x=o[t.nev]||(o[t.nev]={db:0,g:0});x.db+=(+t.db||0);x.g+=(+t.g||0);}));
     return `<h2 style="margin-top:10px;font-size:15px">${n===ma()?'Ma – ':''}${new Date(n+'T12:00:00').toLocaleDateString('hu-HU',{weekday:'long',month:'long',day:'numeric'})} (${cs[n].length})</h2>
-    ${Object.keys(o).length?`<p class="ures">Összesen (át nem vett): ${Object.entries(o).sort((a,b)=>a[0].localeCompare(b[0],'hu')).map(([k,v])=>esc(k)+' '+db(v)+' db').join(', ')}</p>`:''}
+    ${Object.keys(o).length?`<p class="ures">Összesen (át nem vett): ${Object.entries(o).sort((a,b)=>a[0].localeCompare(b[0],'hu')).map(([k,v])=>esc(k)+' '+esc(elorMenny(v))).join(', ')}</p>`:''}
     <table><tr><th>Idő</th><th>Vevő</th><th>Tételek</th><th>Fizetés</th><th>Állapot</th></tr>${cs[n].sort((a,b)=>String(a.atvetel_ido||'99').padStart(5,'0').localeCompare(String(b.atvetel_ido||'99').padStart(5,'0'))).map(r=>`<tr${r.atvette?' class="halv"':''}>
       <td>${esc(r.atvetel_ido||'')}</td><td>${esc(r.nev||'(törölt vevő)')}<br><span class="ures">${esc(telSz(r.telefon))}</span></td>
-      <td>${(r.tetelek||[]).map(t=>esc(t.nev)+' '+db(t.db)+' db').join('<br>')}${r.egyeb?'<br>'+esc(r.egyeb):''}${r.megjegyzes?'<br><span class="ures">'+esc(r.megjegyzes)+'</span>':''}</td>
+      <td>${(r.tetelek||[]).map(t=>esc(t.nev)+' '+esc(elorMenny(t))).join('<br>')}${r.egyeb?'<br>'+esc(r.egyeb):''}${r.megjegyzes?'<br><span class="ures">'+esc(r.megjegyzes)+'</span>':''}</td>
       <td>${r.kifizetve?'kifizetve':+r.eloleg>0?'előleg '+ft(r.eloleg):'–'}</td><td>${r.atvette?'átvette'+(r.atvette_dolgozo?' ('+esc(r.atvette_dolgozo)+')':''):'vár'}<br><span class="ures">felvette: ${esc(r.rogzitette||'')}</span></td></tr>`).join('')}</table>`;}).join('')
     :'<p class="ures">Nincs közelgő előrendelés.</p>'}</div>`;}
 async function indit(){adat=null;rajzol();await torzsadat();await excelTermekek();await kasszaBetolt();frissit();}

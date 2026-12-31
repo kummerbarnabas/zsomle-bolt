@@ -108,7 +108,7 @@ th:first-child,td:first-child{text-align:left}
 .elpipa input{width:24px;height:24px}.eljav,.eltal,.elkat{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .eljav button{background:#fbf6ef;border:1px solid var(--brand);padding:10px 12px}.eltal button,.elkat button{background:var(--card);border:1px solid var(--line);padding:10px 12px;font-size:15px}
 .elkat button.on{background:var(--brand);color:#fff}.elsor{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
-.elsor span{flex:1;font-size:17px}.elsor button{width:48px;height:44px;padding:0;font-size:22px;flex:none}.elsor .eldb{width:64px;font-weight:700}
+.elsor span{flex:1;font-size:17px}.elsor button{width:48px;height:44px;padding:0;font-size:22px;flex:none}.elsor .eldb{width:64px;font-weight:700}.elsor .elsuly{width:96px;font-size:17px;font-weight:700}
 </style>
 </head>
 <body>
@@ -161,7 +161,7 @@ async function fuggo(){let n=0;for(const s of ['eladas','sutes','maradek','penz'
 setInterval(szinkron,60000);
 
 // ---- állapot -------------------------------------------------------------------
-const VALTOZAT='54'; // a fejlécben látszik, hogy a tablet melyik változatot futtatja
+const VALTOZAT='55'; // a fejlécben látszik, hogy a tablet melyik változatot futtatja
 
 // ---- Hibanapló (2026-11-19, v48, a tulajdonos jóváhagyásával): a 11-19 reggeli „Tegnapi maradék”-hiba távolról nem volt kideríthető.
 // A tablet feljegyzi az adatbázisba (tablet_naplo, csak írható), mit látott: programverzió, internet, melyik nap, hány tétel; induláskor
@@ -636,7 +636,7 @@ const elorRend=(a,b)=>String(a.atvetel_ido||'99:99').padStart(5,'0').localeCompa
 function napCimE(n){const d=new Date(n+'T12:00:00'),m=ma();return (n===m?'Ma – ':n===holnap()?'Holnap – ':n<m?'Elmúlt – ':'')+d.toLocaleDateString('hu-HU',{weekday:'long',month:'long',day:'numeric'});}
 function elorKartya(r){
   const id=escH(r.id);
-  const tet=(r.tetelek||[]).map(t=>`<div>${escH(t.nev)} <b>${escH(t.db)} db</b></div>`).join('');
+  const tet=(r.tetelek||[]).map(t=>`<div>${escH(t.nev)} <b>${escH(elorMennySz(t))}</b></div>`).join('');
   const fiz=r.kifizetve?'<span class="cimke ok">Kifizetve</span>':(+r.eloleg>0?`<span class="cimke">Előleg: ${ft(+r.eloleg)}</span>`:'<span class="cimke">Nincs fizetve</span>');
   return `<div class="box elk${r.atvette?' kesz':''}">
     <div class="elfej"><b style="font-size:19px">${r.atvetel_ido?escH(r.atvetel_ido)+' · ':''}${escH(r.nev||'(törölt vevő)')}</b>
@@ -646,9 +646,12 @@ function elorKartya(r){
     <div class="muted" style="margin-top:6px">Felvette: ${escH(r.rogzitette||r.dolgozo||'')}${r.atvette&&r.atvette_dolgozo?' · átadta: '+escH(r.atvette_dolgozo):''}${r._fuggo?' · <b style="color:var(--warn)">felküldésre vár</b>':''}</div>
     <div class="row"><button class="${r.atvette?'':'prim'}" onclick="elorAtvette('${id}')">${r.atvette?'Mégsem vette át':'Átvette ✓'}</button>
       <button onclick="elorUrlap('${id}')">Módosítás</button><button onclick="elorTorol('${id}')">Törlés</button></div></div>`;}
-function elorNapOssz(l){const o={};l.forEach(r=>(r.tetelek||[]).forEach(t=>{o[t.nev]=(o[t.nev]||0)+(+t.db||0);}));
+// kg-os (Fornetti) terméknél a darab mellett súly (g mező, grammban) is lehet; legalább az egyik kell.
+function sulySz(g){g=+g||0;return g>=1000?String(Math.round(g/10)/100).replace('.',',')+' kg':g+' g';}
+function elorMennySz(t){const r=[];if(+t.db>0)r.push(t.db+' db');if(+t.g>0)r.push(sulySz(t.g));return r.join(' + ')||'0 db';}
+function elorNapOssz(l){const o={};l.forEach(r=>(r.tetelek||[]).forEach(t=>{const x=o[t.nev]||(o[t.nev]={db:0,g:0});x.db+=(+t.db||0);x.g+=(+t.g||0);}));
   const s=Object.entries(o).sort((a,b)=>a[0].localeCompare(b[0],'hu'));const e=l.filter(r=>r.egyeb).length;
-  return s.length||e?`<div class="box" style="background:#fbf6ef"><b>Erre a napra összesen:</b> ${s.map(([n,d])=>escH(n)+' <b>'+d+' db</b>').join(', ')}${e?(s.length?' · ':'')+e+' rendelésben egyéb tétel is':''}</div>`:'';}
+  return s.length||e?`<div class="box" style="background:#fbf6ef"><b>Erre a napra összesen:</b> ${s.map(([n,d])=>escH(n)+' <b>'+escH(elorMennySz(d))+'</b>').join(', ')}${e?(s.length?' · ':'')+e+' rendelésben egyéb tétel is':''}</div>`:'';}
 async function elorView(){$('#main').innerHTML='<div class="panel"><p class="muted">Betöltés…</p></div>';await elorBetolt();elorRajzol();}
 function elorRajzol(){
   if(tab!=='elor')return;
@@ -699,12 +702,16 @@ function elorTalalat(){const el=document.getElementById('elTal');if(!el)return;c
   const l=TERMEKEK.filter(t=>(!elorKat||t.kat===elorKat)&&(!q||(t.nev+' '+(t.rovid||'')).toLowerCase().includes(q))).slice(0,48);
   el.innerHTML=l.length?l.map(t=>`<button onclick="elorDb(${+t.id},1)">${escH(t.rovid||t.nev)}</button>`).join(''):'<span class="muted">Nincs ilyen termék – írd az „Egyéb” mezőbe.</span>';}
 function elorDb(id,d){const t=TERMEKEK.find(x=>x.id===id),s=elorF.tetelek.find(x=>x.termek_id===id);
-  if(s){s.db=Math.max(0,(+s.db||0)+d);if(!s.db)elorF.tetelek=elorF.tetelek.filter(x=>x!==s);}else if(d>0&&t)elorF.tetelek.push({termek_id:id,nev:t.nev,db:d});elorKosar();}
+  if(s){s.db=Math.max(0,(+s.db||0)+d);if(!s.db&&!(+s.g>0))elorF.tetelek=elorF.tetelek.filter(x=>x!==s);}
+  else if(d>0&&t){if(t.egyseg==='kg'){elorF.tetelek.push({termek_id:id,nev:t.nev,db:0,g:0,egyseg:'kg'});elorKosar();return elorSuly(id);}
+    elorF.tetelek.push({termek_id:id,nev:t.nev,db:d});}elorKosar();}
+function elorSuly(id){const s=elorF.tetelek.find(x=>x.termek_id===id);if(!s)return;
+  numDlg(escH(s.nev)+' – súly','',v=>{if(v==='')return;const g=parseInt(v,10)||0;s.g=g>0?g:0;if(!s.g&&!(+s.db>0))elorF.tetelek=elorF.tetelek.filter(x=>x!==s);elorKosar();},false,'gramm (pl. 500 = fél kg, 1000 = 1 kg); ha darabra kérik, a darabot a − / + gombbal add meg');}
 function elorDbBeir(id){const s=elorF.tetelek.find(x=>x.termek_id===id);if(!s)return;
-  numDlg(escH(s.nev)+' – darab',String(s.db),v=>{const n=parseInt(v,10)||0;if(n>0)s.db=n;else elorF.tetelek=elorF.tetelek.filter(x=>x!==s);elorKosar();},false,'db');}
+  numDlg(escH(s.nev)+' – darab',String(s.db),v=>{const n=parseInt(v,10)||0;s.db=n>0?n:0;if(!s.db&&!(+s.g>0))elorF.tetelek=elorF.tetelek.filter(x=>x!==s);elorKosar();},false,'db');}
 function elorKosar(){const el=document.getElementById('elKosar');if(!el)return;
   el.innerHTML=elorF.tetelek.length?elorF.tetelek.map(t=>`<div class="elsor"><span>${escH(t.nev)}</span><button onclick="elorDb(${+t.termek_id},-1)">−</button>
-    <button class="eldb" onclick="elorDbBeir(${+t.termek_id})">${escH(t.db)}</button><button onclick="elorDb(${+t.termek_id},1)">+</button></div>`).join('')
+    <button class="eldb" onclick="elorDbBeir(${+t.termek_id})">${escH(t.db)}</button><button onclick="elorDb(${+t.termek_id},1)">+</button>${t.egyseg==='kg'||+t.g>0?`<button class="elsuly" onclick="elorSuly(${+t.termek_id})">${+t.g>0?escH(sulySz(t.g)):'súly'}</button>`:''}</div>`).join('')
     :'<div class="muted" style="margin-bottom:6px">Még nincs termék kiválasztva.</div>';}
 async function elorMentes(r,uzenet){
   const l=elorFuggo().filter(x=>x.id!==r.id);l.push({...r,dolgozo:user?user.nev:''});elorFuggoMent(l);
@@ -713,6 +720,7 @@ async function elorMentes(r,uzenet){
   if(tab==='elor')elorView();}
 async function elorMent(){const F=elorF;
   F.nev=F.nev.trim();const tel=telNorm(F.telefon);
+  F.tetelek=F.tetelek.filter(t=>+t.db>0||+t.g>0);
   if(!F.nev)return toast('Add meg a nevet');if(tel.length<6||tel.length>15)return toast('Add meg a telefonszámot');
   if(!F.atvetel_nap)return toast('Add meg az átvétel napját');if(!F.tetelek.length&&!F.egyeb.trim())return toast('Adj meg legalább egy terméket');
   if(F.atvetel_nap<ma()&&!confirm('Az átvétel napja már elmúlt. Így mented?'))return;
