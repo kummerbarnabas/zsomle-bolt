@@ -99,6 +99,16 @@ th:first-child,td:first-child{text-align:left}
  .p .db{font-size:24px}.p .lk{height:48px}
  .panel{padding:10px 10px 60px}.box table{font-size:14px}
 }
+.elk.kesz{opacity:.6}.elfej{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.eltet{margin-top:8px;font-size:17px;line-height:1.5}
+.cimke{display:inline-block;padding:3px 9px;border-radius:8px;background:#f3e6d8;font-size:13px}.cimke.ok{background:#dff0df;color:var(--ok)}
+.eldlg{background:var(--card);border-radius:18px;padding:18px;width:780px;max-width:96vw;max-height:92vh;overflow-y:auto;box-sizing:border-box}
+.eldlg label{display:block;margin-top:10px;font-size:14px;color:var(--muted)}
+.eldlg input:not([type=checkbox]),.eldlg textarea{display:block;width:100%;box-sizing:border-box;font-size:18px;padding:10px;margin-top:4px;border:1px solid var(--line);border-radius:10px;color:var(--ink);background:#fff;font-family:inherit}
+.elracs{display:grid;grid-template-columns:1fr 1fr;gap:10px}.elpipa{display:flex!important;align-items:center;gap:8px;font-size:17px!important;color:var(--ink)!important;padding-top:22px}
+.elpipa input{width:24px;height:24px}.eljav,.eltal,.elkat{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.eljav button{background:#fbf6ef;border:1px solid var(--brand);padding:10px 12px}.eltal button,.elkat button{background:var(--card);border:1px solid var(--line);padding:10px 12px;font-size:15px}
+.elkat button.on{background:var(--brand);color:#fff}.elsor{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+.elsor span{flex:1;font-size:17px}.elsor button{width:48px;height:44px;padding:0;font-size:22px;flex:none}.elsor .eldb{width:64px;font-weight:700}
 </style>
 </head>
 <body>
@@ -118,7 +128,7 @@ const DOLGOZOK = [
 const TULAJ_H = 'a623a76850b821af97cc29e48e64916730601a751285edd0bb773991ea4d7c83';
 // Dolgozói fülek (a tulajdonos döntése, 2026-10-17): eladás, sütés, maradék, pénzmozgás; a statisztika és a beállítások csak a tulajdonosé.
 // Az eladás bekapcsolásához ide kell felvenni az 'elad' fület.
-const DOLGOZOI_FULEK = ['elad','lap','sut','kif','mar','penz','elozo','hav'];
+const DOLGOZOI_FULEK = ['elad','lap','sut','kif','mar','penz','elozo','hav','elor'];
 let tulajJelszo = null; // csak a memóriában, a szerveres statisztikához
 async function lenyomat(pin){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('zsomle:'+pin));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');}
 // Külső kapcsolatok: kiépítve, de a felhasználó döntése szerint (2026-10-16) kikapcsolva.
@@ -151,7 +161,7 @@ async function fuggo(){let n=0;for(const s of ['eladas','sutes','maradek','penz'
 setInterval(szinkron,60000);
 
 // ---- állapot -------------------------------------------------------------------
-const VALTOZAT='52'; // a fejlécben látszik, hogy a tablet melyik változatot futtatja
+const VALTOZAT='53'; // a fejlécben látszik, hogy a tablet melyik változatot futtatja
 
 // ---- Hibanapló (2026-11-19, v48, a tulajdonos jóváhagyásával): a 11-19 reggeli „Tegnapi maradék”-hiba távolról nem volt kideríthető.
 // A tablet feljegyzi az adatbázisba (tablet_naplo, csak írható), mit látott: programverzió, internet, melyik nap, hány tétel; induláskor
@@ -186,7 +196,7 @@ function loginView(){
 function pinDlg(i){
   numDlg(i<0?'Tulajdonosi jelszó':DOLGOZOK[i].nev+' – PIN', '', async v=>{
     const h=await lenyomat(v);
-    if(i<0? h===TULAJ_H : h===DOLGOZOK[i].h){user=i<0?{nev:'Tulajdonos',tulaj:true}:{nev:DOLGOZOK[i].nev};if(i<0)tulajJelszo=v;tab=user.tulaj?'stat':DOLGOZOI_FULEK[0];render();}
+    if(i<0? h===TULAJ_H : h===DOLGOZOK[i].h){user=i<0?{nev:'Tulajdonos',tulaj:true}:{nev:DOLGOZOK[i].nev};if(i<0)tulajJelszo=v;tab=user.tulaj?'stat':DOLGOZOI_FULEK[0];render();elorMai().catch(()=>{});}
     else toast('Hibás PIN');}, true, '', i<0?0:4);}
 
 // ---- számbillentyűzet ------------------------------------------------------------
@@ -204,13 +214,13 @@ function numDlg(title,init,done,pw,unit,maxlen){
 // ---- fő nézet ------------------------------------------------------------------
 function render(){
   if(!user)return loginView();
-  let tabs=[['elad','Eladás'],['lap','Napi lap'],['sut','Sütés'],['kif','Elfogyott'],['mar','Maradék / selejt'],['penz','Pénz'],['stat','Statisztika'],['elozo','Tegnapi maradék'],['hav','Havi eladás']];
+  let tabs=[['elad','Eladás'],['lap','Napi lap'],['sut','Sütés'],['kif','Elfogyott'],['mar','Maradék / selejt'],['penz','Pénz'],['stat','Statisztika'],['elozo','Tegnapi maradék'],['hav','Havi eladás'],['elor','Előrendelés']];
   if(!user.tulaj){tabs=tabs.filter(([k])=>DOLGOZOI_FULEK.includes(k));if(!DOLGOZOI_FULEK.includes(tab))tab=DOLGOZOI_FULEK[0];}
   if(user.tulaj)tabs.push(['beall','Beállítások']);
   $('#app').innerHTML=`<div class="top"><h1>Zsömle</h1>${tabs.map(([k,n])=>`<button class="tab ${tab===k?'on':''}" onclick="tab='${k}';render()">${n}</button>`).join('')}
   <span class="sp"></span><span class="net" id="fuggo">${varakozik?varakozik+' felküldésre vár':''}</span><span class="net">${navigator.onLine?'online':'offline – helyben mentve'}</span>
   <span class="who">${user.nev}</span><button class="tab" title="Új változat betöltése" onclick="frissit()">v${VALTOZAT} ↻</button><button class="tab" onclick="user=null;tulajJelszo=null;kosar=[];render()">Kilépés</button></div><main id="main"></main>`;
-  ({elad:saleView,lap:lapView,sut:bakeView,kif:kifView,mar:leftView,penz:penzView,stat:statView,beall:setView,elozo:elozoView,hav:haviView})[tab]();}
+  ({elad:saleView,lap:lapView,sut:bakeView,kif:kifView,mar:leftView,penz:penzView,stat:statView,beall:setView,elozo:elozoView,hav:haviView,elor:elorView})[tab]();}
 
 // ---- eladás --------------------------------------------------------------------
 // Keresés: kis- és nagybetű, valamint ékezet nélkül is talál (pl. „pogacsa”).
@@ -585,7 +595,150 @@ function setView(){
    <p class="muted">Kiépítve, de egyelőre kikapcsolva (a tulajdonos döntése, 2026-10-16). Bekapcsolás később, a hiányzó beállítások után.</p>
    ${[['weboldal','Weboldal (árak, „most kapható”)'],['google','Google Cégprofil („Most sült ki” javaslat, zárás)'],['facebook','Facebook (történetjavaslat)']].map(([k,n])=>
    `<div class="sw"><span>${n}</span><span class="muted">${KAPCSOLATOK[k]?'bekapcsolva':'kikapcsolva'}</span></div>`).join('')}</div>
+   <div class="box"><h3>Előrendelés – tablet engedélyezése</h3><p class="muted">${localStorage.getItem('bolt_kulcs')?'Ez az eszköz engedélyezve van.':'Ez az eszköz még nincs engedélyezve.'} A vevők neve és telefonszáma csak engedélyezett eszközön látszik (a tulajdonosi belépéssel mindig).</p>
+   <button class="prim jv" style="height:46px" onclick="elorEngedelyez()">${localStorage.getItem('bolt_kulcs')?'Újra engedélyezés':'Tablet engedélyezése az előrendeléshez'}</button></div>
    <div class="box"><h3>Adatok</h3><p class="muted">Az adatok ezen az iPaden is megvannak (internet nélkül is). Az online adatbázis a Supabase-fiók után kapcsolódik.</p></div></div>`;}
+
+// ---- előrendelés (2026-12-31, v53, a tulajdonos kérése) ------------------------------------------------------------
+// A lányok felveszik a vevő nevét, telefonszámát, a termékeket (listából + szabad szöveg), az átvétel napját és idejét,
+// megjegyzést, előleget / kifizetést; átvételkor lezárják. A vevő megmarad (felajánlja a név vagy a szám elejére).
+// A név és a telefonszám személyes adat: az adatbázis csak a bolti eszközkulccsal (Beállítások → engedélyezés) vagy a
+// tulajdonosi jelszóval adja ki (db/030_elorendeles.sql). Internet nélkül a mentés a localStorage-ban vár, és felmegy.
+const escH=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const telNorm=t=>String(t||'').replace(/\D/g,'');
+const telSzov=t=>{t=telNorm(t);const f=(p,r)=>p+' '+r.slice(0,2)+' '+r.slice(2,5)+' '+r.slice(5);
+  if(/^36\d{8,9}$/.test(t))return f('+36',t.slice(2));if(/^06\d{8,9}$/.test(t))return f('06',t.slice(2));return t;};
+const holnap=()=>{const d=new Date();d.setDate(d.getDate()+1);return napja(d.toISOString());};
+const ELOR_KAT=['Kenyerek','Péksütemények','Sütemények','Fornetti','Szendvicsek','Hot dog és hamburger'];
+let ELOR={vevok:[],rendelesek:[],hiba:null}, elorMultbol=false, elorF=null, elorKat='', elorKer='';
+function boltKulcs(){return (user&&user.tulaj&&tulajJelszo)||localStorage.getItem('bolt_kulcs')||'';}
+function elorFuggo(){try{return JSON.parse(localStorage.getItem('elor_fuggo')||'[]');}catch(e){return [];}}
+function elorFuggoMent(l){try{localStorage.setItem('elor_fuggo',JSON.stringify(l));}catch(e){}}
+async function elorKuld(){
+  const k=boltKulcs();if(!k||!navigator.onLine)return;const l=elorFuggo();if(!l.length)return;const m=[];
+  for(const r of l){try{const x=await sb('rpc/elorendeles_ment',{method:'POST',body:JSON.stringify({p_kulcs:k,p_r:r})});
+    if(x.ok)continue;if(x.status===400){naplo('elor_hiba',{id:r.id,status:400,uzenet:(await x.text()).slice(0,200)});toast('Egy előrendelés hibás, nem ment fel');continue;}m.push(r);}catch(e){m.push(r);}}
+  elorFuggoMent(m);}
+setInterval(()=>{elorKuld().catch(()=>{});},60000);window.addEventListener('online',()=>{elorKuld().catch(()=>{});});
+async function elorBetolt(){
+  const k=boltKulcs();if(!k){ELOR={vevok:[],rendelesek:[],hiba:'kulcs'};return;}
+  try{await elorKuld();}catch(e){}
+  const d=new Date();d.setDate(d.getDate()-(elorMultbol?14:3));const tol=napja(d.toISOString());
+  try{const r=await sb('rpc/elorendeles_adatok',{method:'POST',body:JSON.stringify({p_kulcs:k,p_tol:tol})});
+    if(r.status===401||r.status===403){ELOR={vevok:[],rendelesek:[],hiba:'kulcs'};return;}
+    if(r.ok){const x=await r.json();ELOR={vevok:x.vevok||[],rendelesek:x.rendelesek||[],hiba:null};try{localStorage.setItem('elor_cache',JSON.stringify(x));}catch(e){}return;}}catch(e){}
+  let c=null;try{c=JSON.parse(localStorage.getItem('elor_cache')||'null');}catch(e){}
+  ELOR={vevok:(c&&c.vevok)||[],rendelesek:(c&&c.rendelesek)||[],hiba:'offline'};}
+function elorLista(){const m=new Map(ELOR.rendelesek.map(r=>[r.id,r]));
+  for(const f of elorFuggo())m.set(f.id,{...(m.get(f.id)||{}),...f,telefon:telNorm(f.telefon),_fuggo:true});
+  return [...m.values()].filter(r=>!r.torolve);}
+const elorRend=(a,b)=>String(a.atvetel_ido||'99:99').padStart(5,'0').localeCompare(String(b.atvetel_ido||'99:99').padStart(5,'0'))||String(a.letrehozva||'').localeCompare(String(b.letrehozva||''));
+function napCimE(n){const d=new Date(n+'T12:00:00'),m=ma();return (n===m?'Ma – ':n===holnap()?'Holnap – ':n<m?'Elmúlt – ':'')+d.toLocaleDateString('hu-HU',{weekday:'long',month:'long',day:'numeric'});}
+function elorKartya(r){
+  const id=escH(r.id);
+  const tet=(r.tetelek||[]).map(t=>`<div>${escH(t.nev)} <b>${escH(t.db)} db</b></div>`).join('');
+  const fiz=r.kifizetve?'<span class="cimke ok">Kifizetve</span>':(+r.eloleg>0?`<span class="cimke">Előleg: ${ft(+r.eloleg)}</span>`:'<span class="cimke">Nincs fizetve</span>');
+  return `<div class="box elk${r.atvette?' kesz':''}">
+    <div class="elfej"><b style="font-size:19px">${r.atvetel_ido?escH(r.atvetel_ido)+' · ':''}${escH(r.nev||'(törölt vevő)')}</b>
+      <a href="tel:${escH(telNorm(r.telefon))}" style="font-size:17px">${escH(telSzov(r.telefon))}</a>${fiz}${r.atvette?'<span class="cimke ok">Átvette ✓</span>':''}</div>
+    <div class="eltet">${tet}${r.egyeb?`<div>${escH(r.egyeb).replace(/\n/g,'<br>')}</div>`:''}</div>
+    ${r.megjegyzes?`<div style="margin-top:6px"><b>Megjegyzés:</b> ${escH(r.megjegyzes)}</div>`:''}
+    <div class="muted" style="margin-top:6px">Felvette: ${escH(r.rogzitette||r.dolgozo||'')}${r.atvette&&r.atvette_dolgozo?' · átadta: '+escH(r.atvette_dolgozo):''}${r._fuggo?' · <b style="color:var(--warn)">felküldésre vár</b>':''}</div>
+    <div class="row"><button class="${r.atvette?'':'prim'}" onclick="elorAtvette('${id}')">${r.atvette?'Mégsem vette át':'Átvette ✓'}</button>
+      <button onclick="elorUrlap('${id}')">Módosítás</button><button onclick="elorTorol('${id}')">Törlés</button></div></div>`;}
+function elorNapOssz(l){const o={};l.forEach(r=>(r.tetelek||[]).forEach(t=>{o[t.nev]=(o[t.nev]||0)+(+t.db||0);}));
+  const s=Object.entries(o).sort((a,b)=>a[0].localeCompare(b[0],'hu'));const e=l.filter(r=>r.egyeb).length;
+  return s.length||e?`<div class="box" style="background:#fbf6ef"><b>Erre a napra összesen:</b> ${s.map(([n,d])=>escH(n)+' <b>'+d+' db</b>').join(', ')}${e?(s.length?' · ':'')+e+' rendelésben egyéb tétel is':''}</div>`:'';}
+async function elorView(){$('#main').innerHTML='<div class="panel"><p class="muted">Betöltés…</p></div>';await elorBetolt();elorRajzol();}
+function elorRajzol(){
+  if(tab!=='elor')return;
+  if(ELOR.hiba==='kulcs'){$('#main').innerHTML=`<div class="panel"><div class="box"><h3>Előrendelés</h3>
+    <p>Ez a tablet még nincs engedélyezve az előrendelésekhez. A vevők neve és telefonszáma védett adat, ezért csak engedélyezett eszközön látszik.</p>
+    <p class="muted">Engedélyezés: Kilépés → Tulajdonos → Beállítások → „Tablet engedélyezése az előrendeléshez”.</p></div></div>`;return;}
+  const m=ma(),L=elorLista().filter(r=>elorMultbol||r.atvetel_nap>=m||!r.atvette),cs={};
+  L.forEach(r=>(cs[r.atvetel_nap]=cs[r.atvetel_nap]||[]).push(r));const napok=Object.keys(cs).sort();
+  $('#main').innerHTML=`<div class="panel"><div class="box" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b style="font-size:20px">Előrendelések</b>
+    <button class="prim" style="padding:12px 18px;font-size:17px" onclick="elorUrlap()">＋ Új előrendelés</button>
+    <button class="jv" style="height:46px" onclick="elorMultbol=!elorMultbol;elorView()">${elorMultbol?'Csak a közelgők':'Az elmúlt 2 hét is'}</button>
+    <button class="jv" style="height:46px;margin-left:auto" onclick="elorView()">↻ Frissít</button>
+    ${ELOR.hiba==='offline'?'<div class="muted" style="width:100%">Internet nélkül: a legutóbb letöltött lista látszik; az új mentések felküldésre várnak.</div>':''}</div>
+    ${napok.length?napok.map(n=>`<h3 style="margin:18px 4px 8px">${napCimE(n)} <span class="muted">(${cs[n].length} rendelés)</span></h3>${elorNapOssz(cs[n].filter(r=>!r.atvette))}${cs[n].sort(elorRend).map(elorKartya).join('')}`).join('')
+      :'<div class="box muted">Nincs előrendelés. Újat a „＋ Új előrendelés” gombbal lehet felvenni.</div>'}</div>`;}
+function elorMezo(r){return {id:r.id,nev:r.nev||'',telefon:telNorm(r.telefon),atvetel_nap:r.atvetel_nap,atvetel_ido:r.atvetel_ido||'',tetelek:(r.tetelek||[]).map(t=>({...t})),
+  egyeb:r.egyeb||'',megjegyzes:r.megjegyzes||'',eloleg:r.eloleg==null?'':String(r.eloleg),kifizetve:!!r.kifizetve,atvette:!!r.atvette,torolve:!!r.torolve};}
+function elorUrlap(id){
+  const r=id?elorLista().find(x=>x.id===id):null;if(id&&!r)return toast('Nem található');
+  elorF=r?elorMezo(r):{id:uid(),nev:'',telefon:'',atvetel_nap:holnap(),atvetel_ido:'',tetelek:[],egyeb:'',megjegyzes:'',eloleg:'',kifizetve:false,atvette:false,torolve:false};
+  elorKat='';elorKer='';
+  const m=document.createElement('div');m.className='modal';m.id='elorModal';
+  m.innerHTML=`<div class="eldlg"><h3 style="margin-top:0">${r?'Előrendelés módosítása':'Új előrendelés'}</h3>
+    <div class="elracs"><label>Név<input id="elNev" autocomplete="off" value="${escH(elorF.nev)}" oninput="elorF.nev=this.value;elorVevoJav(this.value)"></label>
+      <label>Telefonszám<input id="elTel" type="tel" inputmode="tel" autocomplete="off" value="${escH(elorF.telefon?telSzov(elorF.telefon):'')}" oninput="elorF.telefon=this.value;elorVevoJav(this.value)"></label></div>
+    <div id="elJav" class="eljav"></div>
+    <div class="elracs"><label>Átvétel napja<input id="elNap" type="date" value="${escH(elorF.atvetel_nap)}" onchange="elorF.atvetel_nap=this.value"></label>
+      <label>Időpont (nem kötelező)<input id="elIdo" type="time" value="${escH(elorF.atvetel_ido)}" onchange="elorF.atvetel_ido=this.value"></label></div>
+    <h4 style="margin:14px 0 6px">Termékek</h4><div id="elKosar"></div>
+    <input id="elKer" placeholder="Termék keresése…" autocomplete="off" oninput="elorKer=this.value;elorTalalat()">
+    <div class="elkat">${['',...ELOR_KAT].map(k=>`<button data-k="${escH(k)}" onclick="elorKat=this.dataset.k;elorTalalat()">${k||'Mind'}</button>`).join('')}</div>
+    <div id="elTal" class="eltal"></div>
+    <label>Egyéb, ami nincs a listán (pl. torta felirattal)<textarea id="elEgy" rows="2" oninput="elorF.egyeb=this.value">${escH(elorF.egyeb)}</textarea></label>
+    <label>Megjegyzés<input id="elMegj" value="${escH(elorF.megjegyzes)}" oninput="elorF.megjegyzes=this.value"></label>
+    <div class="elracs"><label>Előleg (Ft)<input id="elElo" type="number" inputmode="numeric" min="0" value="${escH(elorF.eloleg)}" oninput="elorF.eloleg=this.value"></label>
+      <label class="elpipa"><input type="checkbox" ${elorF.kifizetve?'checked':''} onchange="elorF.kifizetve=this.checked"> Teljesen kifizetve</label></div>
+    <div class="row"><button onclick="if(confirm('Bezárod mentés nélkül?'))document.getElementById('elorModal').remove()">Mégse</button><button class="prim" onclick="elorMent()">Mentés</button></div></div>`;
+  document.body.appendChild(m);elorKosar();elorTalalat();if(!r)setTimeout(()=>{const e=document.getElementById('elNev');if(e)e.focus();},50);}
+function elorVevoJav(q){const el=document.getElementById('elJav');if(!el)return;q=String(q||'').trim().toLowerCase();const d=telNorm(q);
+  const l=q.length<2?[]:ELOR.vevok.filter(v=>v.nev.toLowerCase().includes(q)||(d.length>=3&&v.telefon.includes(d.replace(/^\+?36|^06/,'')))).slice(0,6);
+  el.innerHTML=l.map(v=>`<button onclick="elorVevo(${+v.id})">${escH(v.nev)} · ${escH(telSzov(v.telefon))}</button>`).join('');}
+function elorVevo(id){const v=ELOR.vevok.find(x=>+x.id===id);if(!v)return;elorF.nev=v.nev;elorF.telefon=v.telefon;
+  document.getElementById('elNev').value=v.nev;document.getElementById('elTel').value=telSzov(v.telefon);document.getElementById('elJav').innerHTML='';}
+function elorTalalat(){const el=document.getElementById('elTal');if(!el)return;const q=elorKer.trim().toLowerCase();
+  document.querySelectorAll('.elkat button').forEach(b=>b.classList.toggle('on',b.dataset.k===elorKat));
+  if(!q&&!elorKat){el.innerHTML='<span class="muted">Írj be egy termékrészletet, vagy válassz csoportot.</span>';return;}
+  const l=TERMEKEK.filter(t=>(!elorKat||t.kat===elorKat)&&(!q||(t.nev+' '+(t.rovid||'')).toLowerCase().includes(q))).slice(0,48);
+  el.innerHTML=l.length?l.map(t=>`<button onclick="elorDb(${+t.id},1)">${escH(t.rovid||t.nev)}</button>`).join(''):'<span class="muted">Nincs ilyen termék – írd az „Egyéb” mezőbe.</span>';}
+function elorDb(id,d){const t=TERMEKEK.find(x=>x.id===id),s=elorF.tetelek.find(x=>x.termek_id===id);
+  if(s){s.db=Math.max(0,(+s.db||0)+d);if(!s.db)elorF.tetelek=elorF.tetelek.filter(x=>x!==s);}else if(d>0&&t)elorF.tetelek.push({termek_id:id,nev:t.nev,db:d});elorKosar();}
+function elorDbBeir(id){const s=elorF.tetelek.find(x=>x.termek_id===id);if(!s)return;
+  numDlg(escH(s.nev)+' – darab',String(s.db),v=>{const n=parseInt(v,10)||0;if(n>0)s.db=n;else elorF.tetelek=elorF.tetelek.filter(x=>x!==s);elorKosar();},false,'db');}
+function elorKosar(){const el=document.getElementById('elKosar');if(!el)return;
+  el.innerHTML=elorF.tetelek.length?elorF.tetelek.map(t=>`<div class="elsor"><span>${escH(t.nev)}</span><button onclick="elorDb(${+t.termek_id},-1)">−</button>
+    <button class="eldb" onclick="elorDbBeir(${+t.termek_id})">${escH(t.db)}</button><button onclick="elorDb(${+t.termek_id},1)">+</button></div>`).join('')
+    :'<div class="muted" style="margin-bottom:6px">Még nincs termék kiválasztva.</div>';}
+async function elorMentes(r,uzenet){
+  const l=elorFuggo().filter(x=>x.id!==r.id);l.push({...r,dolgozo:user?user.nev:''});elorFuggoMent(l);
+  await elorKuld();const maradt=elorFuggo().some(x=>x.id===r.id);
+  toast(maradt?'Elmentve ezen a tableten – internet nélkül, később felküldi':uzenet);
+  if(tab==='elor')elorView();}
+async function elorMent(){const F=elorF;
+  F.nev=F.nev.trim();const tel=telNorm(F.telefon);
+  if(!F.nev)return toast('Add meg a nevet');if(tel.length<6||tel.length>15)return toast('Add meg a telefonszámot');
+  if(!F.atvetel_nap)return toast('Add meg az átvétel napját');if(!F.tetelek.length&&!F.egyeb.trim())return toast('Adj meg legalább egy terméket');
+  if(F.atvetel_nap<ma()&&!confirm('Az átvétel napja már elmúlt. Így mented?'))return;
+  const r={...F,telefon:tel,eloleg:F.eloleg===''?null:Math.max(0,Math.round(+F.eloleg||0))};
+  document.getElementById('elorModal').remove();
+  if(!ELOR.vevok.some(v=>v.telefon===tel))ELOR.vevok.unshift({id:-1,nev:F.nev,telefon:tel});
+  await elorMentes(r,'Előrendelés elmentve');}
+function elorAtvette(id){const r=elorLista().find(x=>x.id===id);if(!r)return;
+  if(!r.atvette&&!r.kifizetve){const fiz=+r.eloleg>0?'Előleget fizetett: '+ft(+r.eloleg)+'. A többit most fizeti.':'Még nem fizetett, most fizeti.';
+    if(!confirm('Átadod a rendelést: '+(r.nev||'')+'?\n'+fiz))return;}
+  elorMentes({...elorMezo(r),atvette:!r.atvette},r.atvette?'Visszaállítva: nincs átvéve':'Átvéve ✓');}
+function elorTorol(id){const r=elorLista().find(x=>x.id===id);if(!r)return;
+  if(!confirm('Biztosan törlöd '+(r.nev||'')+' előrendelését ('+r.atvetel_nap+')?'))return;elorMentes({...elorMezo(r),torolve:true},'Törölve');}
+// Belépéskor: ha mára van át nem vett előrendelés, kiírja (a tulajdonos kérése, 2026-12-31).
+async function elorMai(){if(!boltKulcs())return;await elorBetolt();if(ELOR.hiba==='kulcs')return;
+  const l=elorLista().filter(r=>r.atvetel_nap===ma()&&!r.atvette).sort(elorRend);if(!l.length)return;
+  const m=document.createElement('div');m.className='modal';
+  m.innerHTML=`<div class="eldlg"><h3 style="margin-top:0">Mai előrendelések: ${l.length}</h3>${l.map(r=>`<div class="box"><b>${r.atvetel_ido?escH(r.atvetel_ido)+' · ':''}${escH(r.nev||'')}</b>
+    <div>${(r.tetelek||[]).map(t=>escH(t.nev)+' <b>'+escH(t.db)+' db</b>').join(', ')}${r.egyeb?(r.tetelek&&r.tetelek.length?'; ':'')+escH(r.egyeb):''}</div></div>`).join('')}
+    <div class="row"><button onclick="this.closest('.modal').remove()">Rendben</button><button class="prim" onclick="this.closest('.modal').remove();tab='elor';render()">Megnézem</button></div></div>`;
+  document.body.appendChild(m);}
+async function elorEngedelyez(){
+  if(!tulajJelszo)return toast('Tulajdonosként lépj be');if(!navigator.onLine)return toast('Ehhez internet kell');
+  const nev=prompt('Az eszköz neve (pl. bolti tablet):','bolti tablet');if(nev===null)return;
+  try{const r=await sb('rpc/bolt_eszkoz_uj',{method:'POST',body:JSON.stringify({p_jelszo:tulajJelszo,p_nev:nev})});
+    if(!r.ok)return toast('Nem sikerült ('+r.status+')');const k=await r.json();localStorage.setItem('bolt_kulcs',k);toast('A tablet engedélyezve');render();}
+  catch(e){toast('Nem sikerült');}}
 
 // ---- indulás ---------------------------------------------------------------------
 window.addEventListener('online',()=>{render();szinkron();});window.addEventListener('offline',render);
